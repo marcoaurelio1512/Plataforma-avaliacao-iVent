@@ -13,6 +13,7 @@ import { getProfileForm } from "./profileForm.ts";
 import { validateAnswers } from "./answerValidation.ts";
 import { getVersionQuestions } from "./surveys.ts";
 import { consumeInvite } from "./invites.ts";
+import { consumeEventPass } from "./eventPasses.ts";
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -64,7 +65,7 @@ async function insertSubmission(slug: string, input: SubmissionInput): Promise<S
   }
 
   if (survey.status !== "published") throw conflict("Esta pesquisa não está recebendo respostas no momento.");
-  if (survey.require_invite && !input.inviteCode) throw badRequest("Esta pesquisa exige um convite. Use o link ou QR Code individual que você recebeu.");
+  if (survey.require_invite && !input.inviteCode && !input.eventCode) throw badRequest("Esta pesquisa exige um convite. Use o link ou QR Code individual que você recebeu.");
 
   const version = await queryOne<{ id: string }>(`SELECT id FROM survey_versions WHERE id = $1 AND survey_id = $2`, [
     input.versionId,
@@ -92,7 +93,11 @@ async function insertSubmission(slug: string, input: SubmissionInput): Promise<S
     );
     if (!response.rows[0]) throw new DuplicateRace();
     const responseId = response.rows[0].id;
-    if (survey.require_invite) {
+    if (input.eventCode) {
+      // Modo congresso: o código do evento substitui o convite individual.
+      const passId = await consumeEventPass(client, survey.id, input.eventCode);
+      await client.query(`UPDATE survey_responses SET event_pass_id = $2 WHERE id = $1`, [responseId, passId]);
+    } else if (survey.require_invite) {
       await consumeInvite(client, survey.id, input.inviteCode!, responseId);
     } else if (input.inviteCode) {
       // Pesquisa aberta: um convite válido é apenas registrado como usado (sem bloquear).

@@ -6,7 +6,9 @@ export interface PublicSurvey {
   status: string;
   acceptingResponses: boolean;
   inviteRequired?: boolean;
-  inviteStatus?: "missing" | "invalid" | "used" | "revoked";
+  inviteStatus?: "missing" | "invalid" | "used" | "revoked" | "not_started" | "ended" | "full";
+  /** Modo congresso: nome do evento do QR usado para abrir a pesquisa. */
+  eventLabel?: string | null;
   title: string;
   instructions?: string;
   openSectionTitle?: string;

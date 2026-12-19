@@ -21,6 +21,7 @@ export default defineConfig({
     { name: "desktop", testMatch: /02-participant\.spec\.ts/, dependencies: ["mobile"], use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
     { name: "admin", testMatch: /03-admin\.spec\.ts/, dependencies: ["desktop"], use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, acceptDownloads: true, storageState: "test-results/.auth-admin.json" } },
     { name: "visual", testMatch: /04-visual\.spec\.ts/, dependencies: ["admin"], use: { ...devices["Desktop Chrome"], storageState: "test-results/.auth-admin.json" } },
+    { name: "congress", testMatch: /05-congress\.spec\.ts/, dependencies: ["visual"], use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, acceptDownloads: true } },
   ],
   webServer: {
     command: "npx vite build && node --import tsx e2e/server.ts",

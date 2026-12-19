@@ -1591,3 +1591,219 @@ details[open] > summary {
 .profile-confirm {
   align-items: flex-start;
 }
+
+/* Modo congresso --------------------------------------------------------------------------- */
+.event-intro {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--oxygenation);
+  background: var(--oxygenation-soft);
+}
+
+.event-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--space-3);
+  align-items: end;
+  min-width: 0;
+}
+
+/* Campos de data nativos têm largura mínima própria: sem isto o painel rola na horizontal. */
+.event-form .field,
+.event-form .input {
+  min-width: 0;
+  width: 100%;
+}
+
+.event-form-name {
+  grid-column: 1 / -1;
+}
+
+.event-form .btn {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.event-list {
+  display: grid;
+  gap: var(--space-4);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.event-card {
+  display: flex;
+  gap: var(--space-5);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  border-left: 4px solid var(--oxygenation);
+  background: var(--surface-2);
+}
+
+.event-card.is-ended,
+.event-card.is-revoked {
+  border-left-color: var(--text-dim);
+  opacity: 0.72;
+}
+
+.event-card.is-full,
+.event-card.is-not_started {
+  border-left-color: var(--warning);
+}
+
+.event-card-qr {
+  flex: none;
+  align-self: start;
+  padding: var(--space-2);
+  background: #ffffff;
+  border-radius: var(--radius-sm);
+}
+
+.event-card-title {
+  margin: 0;
+  font-size: var(--font-lg);
+}
+
+.event-card-count {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.event-card-count strong {
+  font-family: var(--font-mono);
+  font-size: var(--font-num);
+  line-height: 1;
+}
+
+.event-card-window {
+  margin: 0;
+  font-size: var(--font-xs);
+}
+
+.event-meter {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.event-meter > div {
+  height: 100%;
+  background: var(--oxygenation);
+  transform-origin: left center;
+  transition: transform var(--duration-normal, 300ms) ease-out;
+}
+
+.event-card-actions {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .event-form {
+    grid-template-columns: 1fr;
+  }
+
+  .event-card {
+    flex-direction: column;
+  }
+}
+
+/* Projeção no telão: sempre clara e de alto contraste, independente do tema. */
+.event-projection {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.25rem, 1vh, 0.75rem);
+  padding: 3vh 4vw;
+  background: #ffffff;
+  color: #1a2230;
+  text-align: center;
+  outline: none;
+}
+
+.event-projection-close {
+  position: absolute;
+  top: 2vh;
+  right: 2vw;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: #eef2f7;
+  color: #1a2230;
+  cursor: pointer;
+}
+
+.event-projection-close:hover,
+.event-projection-close:focus-visible {
+  background: #dbe3ee;
+  outline: 2px solid #2f7de1;
+  outline-offset: 2px;
+}
+
+.event-projection-eyebrow {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: clamp(0.8rem, 1.4vh, 1.1rem);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #2f7de1;
+}
+
+.event-projection-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 5.5vh, 4.2rem);
+  line-height: 1.05;
+}
+
+.event-projection-survey {
+  margin: 0;
+  max-width: 70ch;
+  font-size: clamp(0.9rem, 2vh, 1.4rem);
+  color: #4a586e;
+}
+
+.event-projection-qr {
+  width: min(56vh, 80vw);
+  height: auto;
+  aspect-ratio: 1;
+  margin: 1vh 0;
+}
+
+.event-projection-call {
+  margin: 0;
+  font-weight: 700;
+  font-size: clamp(1.2rem, 3.6vh, 2.6rem);
+}
+
+.event-projection-url {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: clamp(0.85rem, 2vh, 1.4rem);
+  color: #4a586e;
+}
+
+.event-projection-count {
+  margin: 0;
+  font-size: clamp(0.9rem, 2vh, 1.4rem);
+  color: #4a586e;
+}
+
+.event-projection-count strong {
+  font-family: var(--font-mono);
+  font-size: 1.4em;
+  color: #1f8a5b;
+}

@@ -14,14 +14,21 @@ import { getProfileForm } from "../services/profileForm.ts";
 import { submitResponse } from "../services/responses.ts";
 import { getVersionQuestions } from "../services/surveys.ts";
 import { inviteStatus } from "../services/invites.ts";
+import { eventAccess } from "../services/eventPasses.ts";
 import { submissionSchema } from "../validation.ts";
 
 export const submissionLimiter = new RateLimiter(30, 60 * 60 * 1000);
+/**
+ * Modo congresso: centenas de pessoas saem pelo mesmo IP do Wi-Fi do evento.
+ * Com código de evento o teto por IP é bem maior; o código em si tem limite e revogação.
+ */
+export const eventSubmissionLimiter = new RateLimiter(2000, 60 * 60 * 1000);
 /** Teto global por pesquisa: independe do IP (que pode variar em abuso distribuído). */
-export const surveySubmissionLimiter = new RateLimiter(60, 60 * 1000);
+export const surveySubmissionLimiter = new RateLimiter(180, 60 * 1000);
 /** Validade do token de início (permite pausar e retomar o rascunho). */
 const START_TOKEN_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 const readLimiter = new RateLimiter(300, 60 * 1000);
+const eventReadLimiter = new RateLimiter(3000, 60 * 1000);
 
 export async function publicSurveyPayload(where: { slug?: string; id?: string }) {
   const survey = await queryOne<{
@@ -75,7 +82,9 @@ export function createPublicRoutes() {
   const app = new Hono<AppEnv>();
 
   app.get("/api/public/surveys/:slug", async (c) => {
-    if (!readLimiter.take(c.get("ipHash"))) throw tooManyRequests();
+    const eventCode = c.req.query("e");
+    const limiter = eventCode ? eventReadLimiter : readLimiter;
+    if (!limiter.take(c.get("ipHash"))) throw tooManyRequests();
     const slug = c.req.param("slug");
     if (!/^[a-z0-9]{6,40}$/.test(slug)) throw notFound("Pesquisa não encontrada.");
     const payload = await publicSurveyPayload({ slug });
@@ -84,18 +93,26 @@ export function createPublicRoutes() {
     if (!payload.acceptingResponses) {
       return ok(c, { slug: payload.slug, status: payload.status, acceptingResponses: false, title: payload.title });
     }
+    const startToken = signStart(slug, Date.now(), c.get("config").ipHashSalt);
+    if (eventCode) {
+      // Acesso de congresso: vale mesmo quando a pesquisa exige convite individual.
+      const event = await eventAccess(surveyId, eventCode);
+      if (event.status !== "active") return ok(c, { slug: payload.slug, status: payload.status, acceptingResponses: false, inviteStatus: event.status, title: payload.title });
+      return ok(c, { ...publicPayload, eventLabel: event.label, startToken });
+    }
     if (payload.inviteRequired) {
       const status = await inviteStatus(surveyId, c.req.query("c"));
       // Sem convite válido: só o título e o motivo, sem as perguntas.
       if (status !== "valid") return ok(c, { slug: payload.slug, status: payload.status, acceptingResponses: false, inviteRequired: true, inviteStatus: status, title: payload.title });
     }
-    return ok(c, { ...publicPayload, startToken: signStart(slug, Date.now(), c.get("config").ipHashSalt) });
+    return ok(c, { ...publicPayload, startToken });
   });
 
   app.post("/api/public/surveys/:slug/responses", async (c) => {
     const cfg = c.get("config");
-    if (!submissionLimiter.take(c.get("ipHash"))) throw tooManyRequests("Limite de envios atingido. Tente novamente mais tarde.");
     const input = await readJson(c, submissionSchema);
+    const ipLimiter = input.eventCode ? eventSubmissionLimiter : submissionLimiter;
+    if (!ipLimiter.take(c.get("ipHash"))) throw tooManyRequests("Limite de envios atingido. Tente novamente mais tarde.");
     if (input.website) {
       // Robô preencheu o campo invisível: resposta neutra, nada é gravado.
       log.warn("honeypot_triggered", { slug: c.req.param("slug") });

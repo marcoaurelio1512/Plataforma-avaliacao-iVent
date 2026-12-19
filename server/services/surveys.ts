@@ -40,6 +40,9 @@ export interface SurveySummary {
   requireInvite: boolean;
   invitesTotal: number;
   invitesUsed: number;
+  /** Modo congresso: acessos de evento ainda aceitando respostas e respostas vindas deles. */
+  eventPassesActive: number;
+  eventResponses: number;
 }
 
 export interface SurveyVersionInfo {
@@ -70,7 +73,11 @@ const SUMMARY_SQL = `
          sv.instructions, sv.open_section_title,
          s.consent_text, s.participant_info, s.protocol_number, s.institution, s.lead_researcher, s.require_invite,
          (SELECT count(*) FROM survey_invites i WHERE i.survey_id = s.id AND i.revoked_at IS NULL) AS invites_total,
-         (SELECT count(*) FROM survey_invites i WHERE i.survey_id = s.id AND i.used_at IS NOT NULL) AS invites_used
+         (SELECT count(*) FROM survey_invites i WHERE i.survey_id = s.id AND i.used_at IS NOT NULL) AS invites_used,
+         (SELECT count(*) FROM survey_event_passes e WHERE e.survey_id = s.id AND e.revoked_at IS NULL
+             AND (e.starts_at IS NULL OR e.starts_at <= now()) AND (e.ends_at IS NULL OR e.ends_at > now())
+             AND (e.max_responses IS NULL OR e.response_count < e.max_responses)) AS event_passes_active,
+         (SELECT count(*) FROM survey_responses r WHERE r.survey_id = s.id AND r.event_pass_id IS NOT NULL AND r.status = 'submitted') AS event_responses
     FROM surveys s
     LEFT JOIN ivent_versions iv ON iv.id = s.ivent_version_id
     LEFT JOIN survey_versions sv ON sv.id = s.current_version_id`;
@@ -99,6 +106,8 @@ type SummaryRow = {
   require_invite: boolean;
   invites_total: number;
   invites_used: number;
+  event_passes_active: number;
+  event_responses: number;
 };
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
@@ -121,6 +130,8 @@ function toSummary(r: SummaryRow): SurveySummary {
     requireInvite: r.require_invite,
     invitesTotal: r.invites_total,
     invitesUsed: r.invites_used,
+    eventPassesActive: r.event_passes_active,
+    eventResponses: r.event_responses,
   };
 }
 

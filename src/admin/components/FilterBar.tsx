@@ -9,9 +9,10 @@ export interface FilterBarProps {
 
 /** Filtros comuns às telas de análise; cada tela escolhe quais exibir. */
 export function FilterBar({ show = ["versionId", "profession", "from", "to", "iventVersionId"], versions, questions }: FilterBarProps) {
-  const { filters, setFilter, clearFilters, professions, iventVersions } = useScope();
-  const has = (k: FilterKey) => show.includes(k);
-  const active = show.some((k) => filters[k]);
+  const { filters, setFilter, clearFilters, professions, iventVersions, eventPasses } = useScope();
+  // O filtro de evento acompanha as telas que filtram por data: só aparece se a pesquisa tiver eventos.
+  const has = (k: FilterKey) => show.includes(k) || (k === "eventPassId" && show.includes("from"));
+  const active = show.some((k) => filters[k]) || Boolean(filters.eventPassId);
   return (
     <div className="filter-bar" role="search" aria-label="Filtros">
       {has("versionId") && versions && versions.length > 1 && (
@@ -54,6 +55,17 @@ export function FilterBar({ show = ["versionId", "profession", "from", "to", "iv
             <option value="">Todas</option>
             {iventVersions.map((v) => (
               <option key={v.id} value={v.id}>{v.label}</option>
+            ))}
+          </select>
+        </div>
+      )}
+      {has("eventPassId") && eventPasses.length > 0 && (
+        <div className="field">
+          <label htmlFor="f-event">Evento</label>
+          <select id="f-event" className="select" value={filters.eventPassId ?? ""} onChange={(e) => setFilter("eventPassId", e.target.value || undefined)}>
+            <option value="">Todos</option>
+            {eventPasses.map((p) => (
+              <option key={p.id} value={p.id}>{p.label} · {p.responseCount}</option>
             ))}
           </select>
         </div>

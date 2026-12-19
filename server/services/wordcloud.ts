@@ -15,7 +15,7 @@ export function computeCloud(ds: Dataset, settings: TextSettings, questionKey?: 
 
 export function cloudCacheKey(ds: Dataset, settings: TextSettings, questionKey?: string): string {
   const f = ds.filters;
-  const signature = JSON.stringify([ds.version.id, f.profession, f.iventVersionId, f.from, f.to, questionKey, settings, ds.responses.length]);
+  const signature = JSON.stringify([ds.version.id, f.profession, f.iventVersionId, f.eventPassId, f.from, f.to, questionKey, settings, ds.responses.length]);
   return createHash("sha256").update(signature).digest("hex").slice(0, 40);
 }
 

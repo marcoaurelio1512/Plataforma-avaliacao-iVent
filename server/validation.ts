@@ -91,6 +91,8 @@ export const submissionSchema = z.object({
   startToken: z.string().max(80),
   deviceClass: z.enum(["mobile", "tablet", "desktop"]).nullish(),
   inviteCode: z.string().regex(/^[a-z0-9]{8,24}$/).nullish(),
+  // Modo congresso: código de acesso multiuso do evento (?e=).
+  eventCode: z.string().regex(/^[a-z0-9]{8,24}$/).nullish(),
   // Campo-armadilha: invisível para pessoas, preenchido por robôs.
   website: z.string().max(200).optional(),
   profile: z
@@ -113,6 +115,19 @@ export const submissionSchema = z.object({
 });
 export type SubmissionInput = z.infer<typeof submissionSchema>;
 
+const MAX_EVENT_RESPONSES = 100_000;
+const optionalInstant = z.iso.datetime({ offset: true }).nullish().transform((v) => (v ? new Date(v) : null));
+
+export const eventPassCreateSchema = z
+  .object({
+    label: trimmed(120).min(3, "Informe o nome do evento."),
+    maxResponses: z.number().int().min(1, "O limite deve ser de pelo menos 1 resposta.").max(MAX_EVENT_RESPONSES).nullish().transform((v) => v ?? null),
+    startsAt: optionalInstant,
+    endsAt: optionalInstant,
+  })
+  .refine((p) => !p.startsAt || !p.endsAt || p.startsAt < p.endsAt, { message: "O início deve ser anterior ao fim.", path: ["endsAt"] });
+export type EventPassCreateInput = z.infer<typeof eventPassCreateSchema>;
+
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(200),
   password: z.string().min(1).max(200),
@@ -132,6 +147,7 @@ export const analysisFiltersSchema = z.object({
   profession: z.string().max(60).optional(),
   questionKey: z.string().max(60).optional(),
   iventVersionId: z.uuid().optional(),
+  eventPassId: z.uuid().optional(),
   from: isoDate.optional(),
   to: isoDate.optional(),
   search: z.string().max(200).optional(),

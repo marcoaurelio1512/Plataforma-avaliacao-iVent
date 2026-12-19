@@ -26,7 +26,10 @@ const INVITE_MESSAGES: Record<NonNullable<PublicSurvey["inviteStatus"]>, string>
   missing: "Esta pesquisa é respondida por convite. Use o link ou o QR Code individual que você recebeu.",
   invalid: "Este convite não é válido. Confira se o link foi copiado por inteiro ou peça um novo convite.",
   used: "Este convite já foi utilizado — cada convite vale para uma única resposta. Obrigado por participar!",
-  revoked: "Este convite foi cancelado. Peça um novo convite à equipe da pesquisa.",
+  revoked: "Este acesso foi cancelado. Peça um novo link à equipe da pesquisa.",
+  not_started: "O acesso deste evento ainda não está aberto. Tente novamente no horário divulgado pela organização.",
+  ended: "O acesso deste evento já foi encerrado. Obrigado pelo interesse!",
+  full: "Este evento atingiu o número máximo de respostas. Obrigado pelo interesse!",
 };
 
 /** Marca local de "já respondeu" (lembrete por aparelho; não é a garantia — essa é o convite). */
@@ -45,14 +48,19 @@ function readDone(key: string): string | null {
 export default function SurveyPage({ preview }: { preview?: PublicSurvey } = {}) {
   const { slug = "" } = useParams();
   const [params] = useSearchParams();
-  const code = preview ? null : params.get("c");
+  const inviteParam = preview ? null : params.get("c");
+  // Modo congresso (?e=): um código para muitas pessoas; tem prioridade sobre o convite individual.
+  const eventCode = preview ? null : params.get("e");
+  const code = eventCode ? null : inviteParam;
+  /** Chave local do código usado (lembrete "já respondeu" e rascunho separados por evento). */
+  const accessKey = eventCode ? `e:${eventCode}` : code;
   // Lido uma única vez ao abrir: o envio desta sessão não troca o "Obrigado" pelo aviso.
-  const [doneAt] = useState(() => (preview ? null : readDone(doneKey(slug, code))));
+  const [doneAt] = useState(() => (preview ? null : readDone(doneKey(slug, accessKey))));
   const [ignoreDone, setIgnoreDone] = useState(false);
   const alreadyDone = ignoreDone ? null : doneAt;
   const { data, error, loading, reload } = useAsync<PublicSurvey>(
-    (signal) => (preview ? Promise.resolve(preview) : api<PublicSurvey>(`/api/public/surveys/${slug}`, { query: { c: code }, signal })),
-    [slug, preview, code],
+    (signal) => (preview ? Promise.resolve(preview) : api<PublicSurvey>(`/api/public/surveys/${slug}`, { query: { c: code, e: eventCode }, signal })),
+    [slug, preview, code, eventCode],
   );
 
   useEffect(() => {
@@ -95,16 +103,23 @@ export default function SurveyPage({ preview }: { preview?: PublicSurvey } = {})
           </section>
         )}
         {data && (data.acceptingResponses || preview) && data.questions && !alreadyDone && (
-          <Flow survey={data} preview={Boolean(preview)} inviteCode={code} onDone={() => { try { localStorage.setItem(doneKey(slug, code), new Date().toISOString()); } catch { /* sem armazenamento: segue sem lembrete */ } }} />
+          <Flow survey={data} preview={Boolean(preview)} inviteCode={code} eventCode={eventCode} accessKey={accessKey} onDone={() => { try { localStorage.setItem(doneKey(slug, accessKey), new Date().toISOString()); } catch { /* sem armazenamento: segue sem lembrete */ } }} />
         )}
       </main>
     </div>
   );
 }
 
-function Flow({ survey, preview, inviteCode, onDone }: { survey: PublicSurvey; preview: boolean; inviteCode: string | null; onDone: () => void }) {
+function Flow({ survey, preview, inviteCode, eventCode, accessKey, onDone }: {
+  survey: PublicSurvey;
+  preview: boolean;
+  inviteCode: string | null;
+  eventCode: string | null;
+  accessKey: string | null;
+  onDone: () => void;
+}) {
   const questions = survey.questions!;
-  const storageKey = preview ? null : `iva-draft:${survey.slug}:${survey.versionId}${inviteCode ? `:${inviteCode}` : ""}`;
+  const storageKey = preview ? null : `iva-draft:${survey.slug}:${survey.versionId}${accessKey ? `:${accessKey}` : ""}`;
   const { draft, setDraft, clear, restart, restored } = useDraft(storageKey);
   const [showError, setShowError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -211,6 +226,7 @@ function Flow({ survey, preview, inviteCode, onDone }: { survey: PublicSurvey; p
           deviceClass: deviceClass(),
           website: (document.getElementById("iva-website") as HTMLInputElement | null)?.value ?? "",
           inviteCode: inviteCode ?? undefined,
+          eventCode: eventCode ?? undefined,
           profile: draft.profile,
           answers: questions.map((q) => draft.answers[q.id!]).filter((a): a is AnswerInput => Boolean(a)),
         },

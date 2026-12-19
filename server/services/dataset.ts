@@ -101,6 +101,7 @@ export async function loadDataset(filters: AnalysisFilters): Promise<Dataset> {
   };
   if (filters.profession) add("p.profession_code = ?", filters.profession);
   if (filters.iventVersionId) add("r.ivent_version_id = ?", filters.iventVersionId);
+  if (filters.eventPassId) add("r.event_pass_id = ?", filters.eventPassId);
   if (filters.from) add("r.submitted_at >= (?::date AT TIME ZONE 'America/Sao_Paulo')", filters.from);
   if (filters.to) add("r.submitted_at < ((?::date + 1) AT TIME ZONE 'America/Sao_Paulo')", filters.to);
 

@@ -6,9 +6,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, type ReactN
 import { useSearchParams } from "react-router-dom";
 import { api } from "../lib/api.ts";
 import { useAsync } from "../lib/useAsync.ts";
-import type { IventVersion, Profession, SurveySummary } from "./types.ts";
+import type { EventPass, IventVersion, Profession, SurveySummary } from "./types.ts";
 
-export const FILTER_KEYS = ["versionId", "profession", "from", "to", "iventVersionId", "questionKey", "search"] as const;
+export const FILTER_KEYS = ["versionId", "profession", "from", "to", "iventVersionId", "eventPassId", "questionKey", "search"] as const;
 export type FilterKey = (typeof FILTER_KEYS)[number];
 export type Filters = Partial<Record<FilterKey, string>>;
 
@@ -26,6 +26,8 @@ interface ScopeValue {
   query: Record<string, string>;
   professions: Profession[];
   iventVersions: IventVersion[];
+  /** Eventos (modo congresso) da pesquisa selecionada, para o filtro "Evento". */
+  eventPasses: EventPass[];
   reloadReference: () => void;
 }
 
@@ -79,6 +81,7 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
       next.set("survey", id);
       next.delete("versionId");
       next.delete("questionKey");
+      next.delete("eventPassId");
       setParams(next, { replace: true });
     },
     [params, setParams],
@@ -109,6 +112,11 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
     setParams(next, { replace: true });
   }, [params, setParams]);
 
+  const events = useAsync(
+    (signal) => (surveyId ? api<EventPass[]>(`/api/admin/surveys/${surveyId}/event-passes`, { signal }) : Promise.resolve([])),
+    [surveyId],
+  );
+
   const query = useMemo(() => {
     const q: Record<string, string> = {};
     if (surveyId) q.surveyId = surveyId;
@@ -119,7 +127,11 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
   const value: ScopeValue = {
     surveys,
     surveysLoading: surveysState.loading,
-    reloadSurveys: surveysState.reload,
+    // Recarregar as pesquisas também atualiza a lista de eventos (contagens e novos QRs).
+    reloadSurveys: () => {
+      surveysState.reload();
+      events.reload();
+    },
     surveyId,
     survey: surveys.find((s) => s.id === surveyId) ?? null,
     setSurveyId,
@@ -129,6 +141,7 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
     query,
     professions: reference.data?.professions ?? [],
     iventVersions: reference.data?.iventVersions ?? [],
+    eventPasses: events.data ?? [],
     reloadReference: reference.reload,
   };
   return <ScopeContext.Provider value={value}>{children}</ScopeContext.Provider>;

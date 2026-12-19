@@ -16,6 +16,7 @@ import { createAdminDataRoutes } from "./routes/adminData.ts";
 import { createAdminSettingsRoutes } from "./routes/adminSettings.ts";
 import { createAdminSurveyRoutes } from "./routes/adminSurveys.ts";
 import { createAdminInviteRoutes } from "./routes/adminInvites.ts";
+import { createAdminEventPassRoutes } from "./routes/adminEventPasses.ts";
 import { createPublicRoutes } from "./routes/public.ts";
 import { createAdminUserRoutes } from "./routes/adminUsers.ts";
 import { createReportRoutes } from "./routes/reports.ts";
@@ -90,6 +91,7 @@ export function createApp(config: AppConfig) {
   app.route("/", createAdminUserRoutes());
   app.route("/", createAdminSurveyRoutes());
   app.route("/", createAdminInviteRoutes());
+  app.route("/", createAdminEventPassRoutes());
   app.route("/", createAdminDataRoutes());
   app.route("/", createAdminSettingsRoutes());
   app.route("/", createReportRoutes());

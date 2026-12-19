@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, Copy, Eye, FilePlus2, KeyRound, Lock, Pencil, Play, QrCode, RotateCcw, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Copy, Eye, FilePlus2, KeyRound, Lock, Pencil, Play, QrCode, RotateCcw, Trash2, Users } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { SURVEY_STATUS_LABELS } from "../../../shared/domain.ts";
@@ -9,6 +9,7 @@ import { Drawer } from "../components/Drawer.tsx";
 import { PageHeader } from "../components/PageHeader.tsx";
 import { SharePanel } from "../components/SharePanel.tsx";
 import { InvitesPanel } from "../components/InvitesPanel.tsx";
+import { EventPassesPanel } from "../components/EventPassesPanel.tsx";
 import { useToast } from "../components/useToast.tsx";
 import { useScope } from "../scope.tsx";
 import { useSession } from "../session.tsx";
@@ -26,6 +27,7 @@ export default function SurveysPage() {
   const { canManage } = useSession();
   const [sharing, setSharing] = useState<SurveySummary | null>(null);
   const [inviting, setInviting] = useState<SurveySummary | null>(null);
+  const [eventing, setEventing] = useState<SurveySummary | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const toast = useToast();
@@ -82,6 +84,8 @@ export default function SurveysPage() {
                 {s.iventVersionLabel && <span className="badge badge-accent">{s.iventVersionLabel}</span>}
                 {s.requireInvite && <span className="badge badge-warning"><KeyRound size={12} /> Convite obrigatório</span>}
                 {s.invitesTotal > 0 && <span className="badge">Convites: <span className="num">{s.invitesUsed}/{s.invitesTotal}</span> usados</span>}
+                {s.eventPassesActive > 0 && <span className="badge badge-ok"><Users size={12} /> Congresso ativo</span>}
+                {s.eventResponses > 0 && <span className="badge">Respostas de eventos: <span className="num">{s.eventResponses}</span></span>}
               </div>
               <h2 className="survey-card-title">{s.title}</h2>
               <p className="dim survey-card-meta">
@@ -96,6 +100,7 @@ export default function SurveysPage() {
               {canManage && s.status === "closed" && <button type="button" className="btn btn-sm" disabled={busy === s.id} onClick={() => status(s, "reopen")}><RotateCcw /> Reabrir</button>}
               {s.status !== "archived" && <button type="button" className="btn btn-sm" onClick={() => setSharing(s)}><QrCode /> Link e QR</button>}
               {canManage && s.status !== "archived" && <button type="button" className="btn btn-sm" onClick={() => setInviting(s)}><KeyRound /> Convites</button>}
+              {canManage && s.status !== "archived" && <button type="button" className="btn btn-sm" onClick={() => setEventing(s)}><Users /> Congresso</button>}
               {canManage && s.status !== "archived" && <Link className="btn btn-sm" to={`/admin/pesquisas/${s.id}`}><Pencil /> Editar</Link>}
               <Link className="btn btn-sm btn-ghost" to={`/admin/pesquisas/${s.id}/previa`}><Eye /> Prévia</Link>
               {canManage && <button type="button" className="btn btn-sm btn-ghost" disabled={busy === s.id} onClick={() => duplicate(s)}><Copy /> Duplicar</button>}
@@ -117,6 +122,9 @@ export default function SurveysPage() {
       </Drawer>
       <Drawer open={Boolean(inviting)} title="Convites de uso único" subtitle={inviting?.title} onClose={() => setInviting(null)}>
         {inviting && <InvitesPanel survey={inviting} onChanged={reloadSurveys} notify={toast.show} />}
+      </Drawer>
+      <Drawer open={Boolean(eventing)} title="Modo congresso — um QR para todos" subtitle={eventing?.title} onClose={() => setEventing(null)}>
+        {eventing && <EventPassesPanel survey={eventing} onChanged={reloadSurveys} notify={toast.show} />}
       </Drawer>
       {toast.node}
       <span className="sr-only">{error ? errorMessage(error) : ""}</span>

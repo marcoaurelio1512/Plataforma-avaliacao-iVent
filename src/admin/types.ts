@@ -19,6 +19,23 @@ export interface SurveySummary {
   requireInvite: boolean;
   invitesTotal: number;
   invitesUsed: number;
+  eventPassesActive: number;
+  eventResponses: number;
+}
+
+/** Modo congresso: acesso de evento multiuso (um QR para muitas pessoas). */
+export interface EventPass {
+  id: string;
+  code: string;
+  label: string;
+  maxResponses: number | null;
+  responseCount: number;
+  startsAt: string | null;
+  endsAt: string | null;
+  createdAt: string;
+  revokedAt: string | null;
+  status: "active" | "not_started" | "ended" | "full" | "revoked";
+  url: string;
 }
 
 export interface SurveyDetail extends SurveySummary {

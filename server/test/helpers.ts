@@ -10,7 +10,7 @@ import { closePool, getPool, initPool } from "../db.ts";
 import { runMigrations } from "../migrate.ts";
 import { runSeed } from "../services/seed.ts";
 import { loginLimiter } from "../auth.ts";
-import { submissionLimiter, surveySubmissionLimiter } from "../routes/public.ts";
+import { eventSubmissionLimiter, submissionLimiter, surveySubmissionLimiter } from "../routes/public.ts";
 
 export const TEST_DB_URL = process.env.TEST_DATABASE_URL ?? "postgresql://localhost:5432/ivent_avaliacao_test";
 export const ADMIN = { email: "admin@teste.local", password: "SenhaForte123" };
@@ -40,6 +40,7 @@ export async function resetDatabase(): Promise<void> {
   loginLimiter.reset();
   submissionLimiter.reset();
   surveySubmissionLimiter.reset();
+  eventSubmissionLimiter.reset();
 }
 
 export type TestApp = Hono<AppEnv>;

@@ -288,8 +288,8 @@ function cover(doc: Doc, data: ReportData): void {
     ["Gerado em", data.generatedAt.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })],
   ];
   const f = ds.filters;
-  if (f.profession || f.from || f.to || f.iventVersionId) {
-    facts.push(["Filtros aplicados", [f.profession && `profissão=${f.profession}`, f.from && `de ${f.from}`, f.to && `até ${f.to}`].filter(Boolean).join(", ") || "sim"]);
+  if (f.profession || f.from || f.to || f.iventVersionId || f.eventPassId) {
+    facts.push(["Filtros aplicados", [f.profession && `profissão=${f.profession}`, f.eventPassId && "evento selecionado", f.from && `de ${f.from}`, f.to && `até ${f.to}`].filter(Boolean).join(", ") || "sim"]);
   }
   if (data.research.institution) facts.push(["Instituição", data.research.institution]);
   if (data.research.leadResearcher) facts.push(["Pesquisador responsável", data.research.leadResearcher]);

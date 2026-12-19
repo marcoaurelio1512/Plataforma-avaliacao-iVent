@@ -19,7 +19,7 @@ export function Welcome({ survey, consent, onConsent, onStart, restored, onResta
   const openCount = survey.questions!.length - quantCount;
   return (
     <section className="welcome" aria-labelledby="welcome-title">
-      <p className="eyebrow">Bem-vindo</p>
+      <p className="eyebrow">{survey.eventLabel ? survey.eventLabel : "Bem-vindo"}</p>
       <h1 id="welcome-title" className="welcome-title">{survey.title}</h1>
       <div className="welcome-meta">
         <span className="badge badge-accent">{quantCount} afirmações</span>
